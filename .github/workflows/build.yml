@@ -26,7 +26,6 @@ jobs:
       - name: Install Android SDK packages
         shell: bash
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           if [ -z "$SDKMANAGER" ]; then
             echo "Could not find sdkmanager in the preinstalled Android SDK"
@@ -35,11 +34,21 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Unpack project ZIP
+      - name: Find and unpack project ZIP
+        shell: bash
         run: |
-          test -f battery_alarm_github_ready.zip
+          ZIP_FILE="$(find . -type f -iname '*.zip' -not -path './.git/*' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No ZIP file found in this repository. Upload battery_alarm_github_ready.zip to the repository, then run Actions again."
+            echo "Files currently in repository:"
+            find . -maxdepth 3 -type f -print
+            exit 1
+          fi
+          echo "Using project archive: $ZIP_FILE"
           mkdir -p project
-          unzip -q battery_alarm_github_ready.zip -d project
+          unzip -q "$ZIP_FILE" -d project
+          echo "Extracted project files:"
+          find project -maxdepth 3 -type f -print
 
       - name: Build debug APK
         run: gradle -p project assembleDebug --no-daemon
