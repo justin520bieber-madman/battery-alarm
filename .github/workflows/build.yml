@@ -39,19 +39,21 @@ jobs:
         run: |
           ZIP_FILE="$(find . -type f -iname '*.zip' -not -path './.git/*' -print -quit)"
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: No ZIP file found in this repository. Upload battery_alarm_github_ready.zip to the repository, then run Actions again."
-            echo "Files currently in repository:"
+            echo "ERROR: No project ZIP found in repository."
             find . -maxdepth 3 -type f -print
             exit 1
           fi
           echo "Using project archive: $ZIP_FILE"
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
-          echo "Extracted project files:"
-          find project -maxdepth 3 -type f -print
+          test -f project/settings.gradle || { echo "ERROR: project/settings.gradle is missing"; exit 1; }
+          test -f project/app/build.gradle || { echo "ERROR: project/app/build.gradle is missing"; exit 1; }
 
       - name: Build debug APK
-        run: gradle -p project assembleDebug --no-daemon
+        shell: bash
+        run: |
+          cd "$GITHUB_WORKSPACE/project"
+          gradle --settings-file settings.gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
